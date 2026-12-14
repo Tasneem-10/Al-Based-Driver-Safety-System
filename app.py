@@ -386,8 +386,17 @@ class App:
         self.event_queue = queue.Queue()
 
         # Sound
-        self.sound_muted = False
         self.last_alarm = 0
+        self.active_conditions = set()
+        self.alarm_was_active = False
+
+        # Count alerts by type
+        self.alert_counts = {
+            "Eye Closure": 0,
+            "Head Movement": 0,
+            "Yawning": 0,
+            "Face Not Detected": 0
+        }
         self.alarm_sound = None
         self.alarm_channel = None
         self.alarm_queue = queue.Queue()
@@ -621,6 +630,17 @@ class App:
             "0"
         )
 
+        self.alert_counts_label = tk.Label(
+            right,
+            text="EYE: 0 | HEAD: 0\\nYAWN: 0 | FACE: 0",
+            font=("Arial", 9, "bold"),
+            fg="#B0BEC5",
+            bg="#172B3A",
+            justify="center",
+            pady=6
+        )
+        self.alert_counts_label.pack(fill="x", padx=10, pady=4)
+
         # Controls
         controls = tk.Label(
             right,
@@ -651,13 +671,6 @@ class App:
             "TEST ALARM SOUND",
             "#1565C0",
             self.test_alarm
-        )
-
-        self.mute_button = self.create_button(
-            right,
-            "MUTE ALARM",
-            "#795548",
-            self.toggle_mute
         )
 
         self.car_button = self.create_button(
@@ -854,6 +867,8 @@ class App:
 
             self.alerted_events.clear()
             self.normal_start.clear()
+            self.active_conditions.clear()
+            self.alarm_was_active = False
 
             self.camera_running = True
             self.driver_status = "CALIBRATING"
@@ -930,6 +945,8 @@ class App:
                         if results.multi_face_landmarks:
 
                             self.no_face_start = None
+                            self.active_conditions.discard("no_face")
+                            self.reset_event("no_face")
 
                             landmarks = (
                                 results.multi_face_landmarks[0].landmark
@@ -1336,6 +1353,8 @@ class App:
             # calculated during calibration is still used here.
             if self.eye_value < self.eye_threshold:
 
+                self.active_conditions.add("eye")
+
                 if self.eye_start is None:
                     self.eye_start = current_time
 
@@ -1350,6 +1369,7 @@ class App:
 
             else:
 
+                self.active_conditions.discard("eye")
                 self.eye_start = None
                 self.eye_display = "NORMAL"
                 self.reset_event("eye")
@@ -1387,6 +1407,8 @@ class App:
 
         if mouth_value > 0.55:
 
+            self.active_conditions.add("yawn")
+
             if self.yawn_start is None:
                 self.yawn_start = current_time
 
@@ -1419,6 +1441,7 @@ class App:
 
         else:
 
+            self.active_conditions.discard("yawn")
             self.yawn_start = None
             self.yawn_counted = False
 
@@ -1461,6 +1484,8 @@ class App:
 
                 if pitch_change > HEAD_DOWN_THRESHOLD:
 
+                    self.active_conditions.add("head")
+
                     if self.head_start is None:
                         self.head_start = current_time
 
@@ -1478,6 +1503,7 @@ class App:
 
                 else:
 
+                    self.active_conditions.discard("head")
                     self.head_start = None
                     self.reset_event("head")
 
@@ -1486,6 +1512,8 @@ class App:
                 # --------------------------------------
 
                 if abs(yaw_change) > HEAD_TURN_THRESHOLD:
+
+                    self.active_conditions.add("tilt")
 
                     if self.tilt_start is None:
                         self.tilt_start = current_time
@@ -1514,6 +1542,8 @@ class App:
 
                 elif abs(roll_change) > HEAD_TILT_THRESHOLD:
 
+                    self.active_conditions.add("tilt")
+
                     if self.tilt_start is None:
                         self.tilt_start = current_time
 
@@ -1531,6 +1561,7 @@ class App:
 
                 else:
 
+                    self.active_conditions.discard("tilt")
                     self.tilt_start = None
                     self.reset_event("tilt")
 
@@ -1618,6 +1649,8 @@ class App:
 
         if duration >= NO_FACE_LIMIT:
 
+            self.active_conditions.add("no_face")
+
             events.append(
                 ("FACE NOT DETECTED", "no_face")
             )
@@ -1668,10 +1701,19 @@ class App:
         self.total_alerts += 1
         self.last_event = event
 
-        # Every new event interrupts the previous alarm and restarts
-        # the same alarm track from the beginning.
-        if not self.sound_muted:
-            self.play_alarm()
+        # Update the counter for this alert type.
+        if event_key == "eye":
+            self.alert_counts["Eye Closure"] += 1
+        elif event_key == "head" or event_key == "tilt":
+            self.alert_counts["Head Movement"] += 1
+        elif event_key.startswith("yawn_"):
+            self.alert_counts["Yawning"] += 1
+        elif event_key == "no_face":
+            self.alert_counts["Face Not Detected"] += 1
+
+        # A new alert restarts the alarm from the beginning.
+        self.alarm_was_active = True
+        self.play_alarm()
 
         self.save_alert(event)
 
@@ -1685,9 +1727,6 @@ class App:
 
     def play_alarm(self):
 
-        if self.sound_muted:
-            return
-
         if self.alarm_sound is None or self.alarm_channel is None:
             try:
                 self.root.bell()
@@ -1696,50 +1735,16 @@ class App:
             return
 
         try:
-            # Stop the previous playback immediately, then start
-            # the alarm again from the beginning on the same channel.
+            # Stop the previous sound and restart from the beginning.
             self.alarm_channel.stop()
             self.alarm_channel.play(self.alarm_sound)
 
         except Exception as error:
             print("Alarm playback error:", error)
-            try:
-                self.root.bell()
-            except Exception:
-                pass
 
     def test_alarm(self):
 
-        if not self.sound_muted:
-            self.play_alarm()
-
-    def toggle_mute(self):
-
-        self.sound_muted = not self.sound_muted
-
-        if self.sound_muted:
-
-            try:
-                if self.alarm_channel is not None:
-                    self.alarm_channel.stop()
-            except Exception:
-                pass
-
-            self.mute_button.config(
-                text="UNMUTE ALARM",
-                bg="#D32F2F"
-            )
-
-        else:
-
-            self.mute_button.config(
-                text="MUTE ALARM",
-                bg="#795548"
-            )
-
-    # ==================================================
-    # 18. SAVE ALERT HISTORY
-    # ==================================================
+        self.play_alarm()
 
     def save_alert(self, event):
 
@@ -1798,6 +1803,8 @@ class App:
         except Exception:
             pass
 
+        self.active_conditions.clear()
+        self.alarm_was_active = False
         self.driver_status = "STOPPED"
 
         self.camera_status_label.config(
@@ -1885,6 +1892,27 @@ class App:
 
             except queue.Empty:
                 break
+
+        # Stop the alarm automatically when all active warning
+        # conditions have returned to normal.
+        if self.active_conditions:
+            self.alarm_was_active = True
+        elif self.alarm_was_active:
+            try:
+                if self.alarm_channel is not None:
+                    self.alarm_channel.stop()
+            except Exception:
+                pass
+            self.alarm_was_active = False
+
+        self.alert_counts_label.config(
+            text=(
+                f"EYE: {self.alert_counts['Eye Closure']} | "
+                f"HEAD: {self.alert_counts['Head Movement']}\\n"
+                f"YAWN: {self.alert_counts['Yawning']} | "
+                f"FACE: {self.alert_counts['Face Not Detected']}"
+            )
+        )
 
         self.status_card.config(
             text=self.driver_status
