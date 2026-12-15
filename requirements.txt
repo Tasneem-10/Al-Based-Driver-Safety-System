@@ -1,5 +1,6 @@
 opencv-python==4.10.0.84
-mediapipe==0.10.21
-numpy==1.26.4
-Pillow==10.4.0
+mediapipe==0.10.30
+numpy<2
 pygame==2.6.1
+Pillow
+scikit-learn
