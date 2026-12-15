@@ -10,6 +10,7 @@ import math
 import threading
 import queue
 import numpy as np
+from sklearn.tree import DecisionTreeClassifier
 
 from PIL import Image, ImageTk
 from datetime import datetime
@@ -432,6 +433,7 @@ class App:
 
         # Eye calibration
         self.eye_threshold = 0.18
+        self.eye_model = None
 
         self.eye_samples = []
         self.eye_closed_samples = []
@@ -846,6 +848,7 @@ class App:
             self.eye_value = 0
 
             self.eye_threshold = 0.18
+            self.eye_model = None
 
             self.eye_calibration_stage = "OPEN"
             self.eye_stage_start = None
@@ -1196,7 +1199,19 @@ class App:
 
                     return
 
-                # Calculate personal eye threshold
+                # Train a small Decision Tree using personal eye calibration data.
+                eye_data = self.eye_samples + self.eye_closed_samples
+                eye_labels = (
+                    [0] * len(self.eye_samples)
+                    + [1] * len(self.eye_closed_samples)
+                )
+                self.eye_model = DecisionTreeClassifier(max_depth=1, random_state=42)
+                self.eye_model.fit(
+                    [[value] for value in eye_data],
+                    eye_labels
+                )
+
+                # Keep the threshold value for displaying it on the camera.
                 self.eye_threshold = (
                     open_average + closed_average
                 ) / 2
@@ -1348,10 +1363,10 @@ class App:
 
         else:
 
-            # Eye closure is checked continuously, even when the
-            # driver's head is tilted down. The personal EAR threshold
-            # calculated during calibration is still used here.
-            if self.eye_value < self.eye_threshold:
+            # Decision Tree predicts whether the eyes are closed (1) or open (0).
+            eyes_closed = self.eye_model.predict([[self.eye_value]])[0] == 1
+
+            if eyes_closed:
 
                 self.active_conditions.add("eye")
 
