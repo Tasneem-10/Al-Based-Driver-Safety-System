@@ -1,250 +1,181 @@
 # 🚗 Smart Driver Safety System
 
-A Python-based driver monitoring system designed to improve road safety by detecting signs of driver fatigue and distraction in real time.
+A Python-based real-time driver monitoring system designed to detect visual signs of driver fatigue and distraction using computer vision and machine learning.
 
-The system uses **OpenCV** and **MediaPipe** to monitor the driver's eyes, head position, yawning, and face visibility. It provides audio alerts, a graphical dashboard, and alert history logging.
+The system uses OpenCV and MediaPipe to analyze facial landmarks, monitor eye closure, detect yawning, track head movements, and identify face visibility. It also uses a Decision Tree classifier to classify eye states based on personal calibration data.
 
-## 📌 Features
+## Features
 
 ### 1. Eye Closure Detection
-- Detects when the driver's eyes are closed.
-- Uses Eye Aspect Ratio (EAR) to monitor eye closure.
-- Includes personal eye calibration to determine open-eye and closed-eye values.
-- Triggers an alert when eye closure exceeds the configured time limit.
+- Detects whether the driver's eyes are open or closed.
+- Uses Eye Aspect Ratio (EAR) to extract eye measurements.
+- Performs personal eye calibration.
+- Trains a Decision Tree classifier using open-eye and closed-eye calibration samples.
+- Uses the trained model to predict the current eye state.
+- Triggers an alert when eye closure exceeds the configured duration.
 
 ### 2. Head Movement Detection
-- Monitors the driver's head position.
-- Detects unusual head movements, including looking down, turning, and tilting.
-- Ignores ordinary head movements unless they are large or sustained.
-- Triggers alerts when abnormal movements continue beyond the allowed time.
+- Monitors head position using facial landmarks.
+- Detects looking down, turning, and tilting.
+- Uses personal head calibration to establish a normal reference position.
+- Triggers alerts when abnormal movements continue beyond the configured duration.
 
 ### 3. Yawn Detection
-- Detects yawning by measuring mouth movement.
+- Measures mouth opening using facial landmarks.
 - Counts detected yawns.
 - Triggers an alert after every three detected yawns.
 
-### 4. Face Detection
-- Monitors whether the driver's face is visible.
-- Detects when the face disappears from the camera.
-- Triggers an alert if the face remains undetected for a certain period.
+### 4. Face Visibility Detection
+- Detects when the driver's face disappears from the camera.
+- Triggers an alert if the face remains undetected for a specified duration.
 
-### 5. Automatic Alarm Control
-- Plays an alarm when a safety warning is detected.
-- Stops the alarm automatically when all active warning conditions return to normal.
-- Uses a single audio channel to prevent overlapping alarm sounds.
-- Restarts the alarm when a new alert event occurs.
+### 5. Automatic Alarm System
+- Plays an audio warning when an alert is detected.
+- Stops the alarm when all active warning conditions return to normal.
+- Uses a dedicated audio channel to prevent overlapping alarm sounds.
 - Includes a Test Alarm Sound button.
 
-### 6. Interactive Driver Dashboard
-The system provides a Tkinter-based graphical interface displaying:
-
+### 6. Interactive Dashboard
+Displays:
 - Driver monitoring status.
 - Eye closure duration.
 - Head position.
 - Yawn count.
 - Total alerts.
-- Individual alert counters for:
-  - Eye Closure
-  - Head Movement
-  - Yawning
-  - Face Not Detected
+- Alert counters by category.
 - Last detected event.
 
 ### 7. Car Mode
-- Provides a car-style camera background.
-- Uses MediaPipe Selfie Segmentation to separate the driver from the background.
-- Allows the user to turn Car Mode on or off.
+- Uses MediaPipe Selfie Segmentation.
+- Separates the driver from the original background.
+- Displays a car interior background.
 
 ### 8. Alert History
 - Saves detected alerts in a CSV file.
-- Records alert information for later review.
+- Records the date, time, and alert description.
 
----
-
-## 🛠️ Technologies Used
+## Technologies Used
 
 - Python
 - OpenCV
 - MediaPipe
+- Scikit-learn
+- Decision Tree Classifier
+- NumPy
 - Tkinter
 - Pygame
-- NumPy
 - Pillow
-- CSV File Handling
+- CSV
 - Threading and Queue
 
----
+## Machine Learning Approach
 
-## 📂 Project Structure
+The project uses a Decision Tree classifier for eye-state classification.
+
+### Data Collection
+During personal calibration, the system collects EAR measurements in two stages:
+
+1. Open Eyes: collects samples labeled as `0`.
+2. Closed Eyes: collects samples labeled as `1`.
+
+### Model Training
+The collected samples are combined and used to train a Decision Tree classifier.
+
+The classifier uses:
+
+- Input feature: EAR value.
+- Class 0: Eyes Open.
+- Class 1: Eyes Closed.
+- Maximum tree depth: 1.
+
+### Prediction
+After calibration, the trained model predicts whether the driver's eyes are open or closed using the current EAR measurement.
+
+**Note:** The current implementation trains the classifier using personal calibration samples. It does not include a separate test dataset or reported model evaluation metrics.
+
+## Project Structure
 
 ```text
 Smart_Driver_Safety_System/
 │
 ├── app.py
-│
 ├── requirements.txt
-│
 ├── README.md
-│
 ├── alert_history.csv
 │
 └── assets/
     ├── car_background.jpg
-    │
     └── sounds/
         └── alarm.wav
 ```
 
----
-
-## ⚙️ Installation
+## Installation
 
 ### Requirements
-
 - Python 3.12
 - Webcam
-- Working microphone is not required.
-- Windows operating system is recommended.
+- Windows recommended
 
-### Step 1: Clone the Repository
+### 1. Clone the Repository
 
 ```bash
 git clone YOUR_REPOSITORY_LINK
 ```
 
-### Step 2: Open the Project Folder
+### 2. Open the Project Folder
 
 ```bash
 cd Smart_Driver_Safety_System
 ```
 
-### Step 3: Create a Virtual Environment (Optional)
+### 3. Create a Virtual Environment
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it:
+### 4. Activate the Environment
 
 ```bash
 .venv\Scripts\activate
 ```
 
-### Step 4: Install Dependencies
+### 5. Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-### Step 5: Run the Application
+### 6. Run the Application
 
 ```bash
 python app.py
 ```
 
----
+## How to Use
 
-## 🎮 How to Use
-
-1. Connect your webcam.
+1. Connect the webcam.
 2. Run the application.
-3. Click **START MONITORING** to begin driver monitoring.
-4. Complete the eye calibration process by following the on-screen instructions.
-5. The system will start monitoring the driver's eyes, head position, yawning, and face visibility.
-6. Audio alerts will be triggered when a warning condition is detected.
-7. The dashboard will display the driver's status and alert statistics.
-8. Click **TEST ALARM SOUND** to test the alarm.
-9. Click **CAR MODE ON/OFF** to enable or disable the car background effect.
-10. Click **STOP MONITORING** to stop the system.
+3. Click START MONITORING.
+4. Complete eye calibration by keeping your eyes open and then closing them when requested.
+5. Complete head calibration.
+6. The system starts monitoring the driver's eye state, head position, yawning, and face visibility.
+7. Use the dashboard to monitor detected conditions and alerts.
+8. Use TEST ALARM SOUND to test the audio.
+9. Enable or disable CAR MODE when needed.
+10. Click STOP MONITORING to stop the camera.
 
----
-
-## 🧠 How the System Works
-
-### Eye Aspect Ratio (EAR)
-
-The system uses the Eye Aspect Ratio to estimate whether the driver's eyes are open or closed.
-
-EAR is calculated using distances between specific facial landmarks around the eyes.
-
-A lower EAR value generally indicates that the eyes are closing.
-
-### Personal Eye Calibration
-
-The system performs calibration in two phases:
-
-1. **Open Eyes:** Collects eye measurements while the driver keeps their eyes open.
-2. **Closed Eyes:** Collects eye measurements while the driver closes their eyes.
-
-The collected values are used to calculate a personalized eye closure threshold.
-
-### Head Position Detection
-
-MediaPipe Face Mesh provides facial landmarks that help estimate the driver's head position.
-
-The system monitors head movements and checks whether they exceed the configured thresholds for a specific duration.
-
-### Yawn Detection
-
-The system measures the distance between the upper and lower lips.
-
-When the mouth remains sufficiently open for the required duration, a yawn is detected and counted.
-
-### Face Visibility Detection
-
-The system checks whether facial landmarks are detected by MediaPipe.
-
-If the face is missing for longer than the configured time, the system generates an alert.
-
-### Alarm Management
-
-When an alert occurs, the system plays the alarm sound.
-
-The alarm automatically stops when all active warning conditions have returned to normal.
-
-### Alert Logging
-
-Detected alerts are stored in `alert_history.csv` to keep a record of system events.
-
----
-
-## ⚙️ Important Configuration Values
-
-The following constants control the system's detection behavior:
-
-| Variable | Description |
-|---|---|
-| `CAMERA_INDEX` | Selects the webcam. |
-| `EYE_LIMIT` | Eye closure alert duration. |
-| `HEAD_LIMIT` | Head movement alert duration. |
-| `YAWN_LIMIT` | Required duration for yawn detection. |
-| `NO_FACE_LIMIT` | Time allowed without detecting a face. |
-| `HEAD_DOWN_THRESHOLD` | Threshold for looking down. |
-| `HEAD_TURN_THRESHOLD` | Threshold for head turning. |
-| `HEAD_TILT_THRESHOLD` | Threshold for head tilting. |
-| `ALERT_GAP` | Minimum time interval between repeated alerts. |
-| `CAMERA_WIDTH` | Camera frame width. |
-| `CAMERA_HEIGHT` | Camera frame height. |
-| `FRAME_DELAY` | Delay between interface updates. |
-
----
-
-## ⚠️ Limitations
+## Important Notes and Limitations
 
 - Detection accuracy depends on camera quality and lighting conditions.
-- Face detection may be affected by extreme head angles or face obstruction.
-- Glasses and reflections may affect eye detection accuracy.
-- The system is a student project and should not replace professional driver safety systems.
-- Drivers should complete calibration while the vehicle is safely parked.
+- Glasses and reflections may affect eye landmark detection.
+- Head movement detection depends on facial landmark accuracy and calibration.
+- The Decision Tree currently handles eye-state classification only.
+- The system is an educational prototype and is not a replacement for certified vehicle safety systems.
+- Calibration should be performed while the vehicle is safely parked.
 
----
+## Project Goal
 
-## 🎯 Project Goal
+The goal of this project is to develop a real-time driver monitoring system that identifies visual signs of fatigue and distraction and provides timely audio alerts to support safer driving.
 
-The main goal of this project is to develop an interactive driver monitoring system that detects potential signs of fatigue and distraction and provides timely audio warnings to help improve driving safety.
-
----
-
-## 👨‍💻 Developed Using Python
-
-**Smart Driver Safety System – Driver Monitoring and Fatigue Detection Project.**
+**Developed using Python, Computer Vision, and Machine Learning.**
