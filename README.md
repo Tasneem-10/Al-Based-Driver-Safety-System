@@ -1,6 +1,3 @@
-ده ملف `README.md` كامل من أول العنوان لحد آخر جزء، جاهز للنسخ مرة واحدة ❤️
-
-```markdown
 # 🚗 AI-Based Driver Safety System
 
 An AI-based Driver Safety System developed using Python, OpenCV, MediaPipe, Tkinter, and Machine Learning.
