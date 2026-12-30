@@ -1,6 +1,6 @@
-# Smart Driver Eyes
+# AI-Based Driver Safety System
 
-[الدليل بالعربي](README_AR.md) · Python 3.11–3.12 · Windows · Webcam
+Python 3.11–3.12 · Windows · Webcam
 
 A webcam demo that classifies eyes as open or closed and sounds an alarm after **2.5 seconds of continuous predicted closure**. A separate warning signals four seconds without a usable face measurement.
 
@@ -8,11 +8,10 @@ A webcam demo that classifies eyes as open or closed and sounds an alarm after *
 
 ## First run
 
-1. Extract the entire project. On Windows, install Python 3.11 or 3.12 with the Python launcher, then double-click `START.bat`. The first run creates a local environment and installs the packages in `requirements.txt`.
-2. If you already have a compatible environment, run `START_REUSE.bat` instead. Select your trusted project folder containing `.venv` or select `.venv` directly. This runs the new app with that interpreter without copying or installing packages.
-3. Check your speaker volume and camera permissions. Use **Collect Data** and enter `P01` or `P02`. Use the same code for each returning participant.
-4. **Two high beeps** mean open your eyes. **One low beep** means close them. Open again at the next double beep. If the sound check fails, cancel and fix the audio first.
-5. After five rounds, choose **New** and click **Results** to train and evaluate. Click **Start Monitoring** to train on the selected dataset and see the winning model in the dashboard. Stop monitoring before switching datasets.
+1. Clone the repository or extract the entire ZIP, keeping the `assets/` folder next to `app.py`. On Windows, install Python 3.11 or 3.12 with the Python launcher, then double-click `START.bat`. The first run creates a local environment and installs the packages in `requirements.txt`.
+2. Check your speaker volume and camera permissions. Use **Collect Data** and enter `P01` or `P02`. Use the same code for each returning participant.
+3. **Two high beeps** mean open your eyes. **One low beep** means close them. Open again at the next double beep. If the sound check fails, cancel and fix the audio first.
+4. After five rounds, choose **New** and click **Results** to train and evaluate. Click **Start Monitoring** to train on the selected dataset and see the winning model in the dashboard. Stop monitoring before switching datasets.
 
 The public source package excludes personal recordings and session files. One completed session is enough to run the demo. **Original** reads local baseline files from `team_data/`. **New** reads fresh sessions from `new_data/`. The app keeps the two datasets separate.
 
@@ -56,6 +55,6 @@ With closed eyes as the positive class, test accuracy was **87.5%**, precision *
 
 Each session CSV has columns `Member,Round,EAR,Closed`, with 0 for open and 1 for closed. To evaluate local sessions without a camera, run `python learning.py` in the configured environment. Generated reports in `results/` are refreshed on evaluation. Models live in memory. Raw camera frames are not saved.
 
-## Sharing
+## Local data
 
-Keep session files, local logs, results and virtual environments private. The included `.gitignore` excludes these from new Git commits. Check staged files before publishing and confirm you can redistribute the supplied background image and alarm recording.
+Keep session files, local logs, results and virtual environments private. The included `.gitignore` excludes these from new Git commits.
